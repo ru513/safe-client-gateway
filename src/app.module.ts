@@ -70,6 +70,7 @@ import { SpaceSafeShieldModule } from '#/modules/safe-shield/space-safe-shield.m
 import { SafenetChecksModule } from '#/modules/safenet/safenet-checks.module';
 import { UnavailableSpaceSetupBillingModule } from '#/modules/spaces/domain/setup/unavailable-space-setup-billing.module';
 import { SpacesModule } from '#/modules/spaces/spaces.module';
+import { SupportModule } from '#/modules/support/support.module';
 import { SurveysModule } from '#/modules/surveys/surveys.module';
 import { TargetedMessagingModule } from '#/modules/targeted-messaging/targeted-messaging.module';
 import { SpaceTransactionsModule } from '#/modules/transactions/space-transactions.module';
@@ -85,6 +86,7 @@ import { RouteLoggerInterceptor } from '#/routes/common/interceptors/route-logge
 @Module({})
 export class AppModule implements NestModule {
   static register(configFactory = configuration): DynamicModule {
+    const config = configFactory();
     const {
       auth: isAuthFeatureEnabled,
       oidc_auth: isOidcAuthFeatureEnabled,
@@ -96,7 +98,7 @@ export class AppModule implements NestModule {
       sesEmail: isSesEmailFeatureEnabled,
       monthEndCapture: isMonthEndCaptureFeatureEnabled,
       workspaceReports: isWorkspaceReportsFeatureEnabled,
-    } = configFactory().features;
+    } = config.features;
 
     return {
       module: AppModule,
@@ -104,6 +106,7 @@ export class AppModule implements NestModule {
         PostgresDatabaseModule,
         // features
         AboutModule,
+        SupportModule.register(config.support.pylonAppId),
         ...(isAuthFeatureEnabled ? [AuthModule] : []),
         ...(isOidcAuthFeatureEnabled ? [OidcAuthModule] : []),
         BalancesModule,
