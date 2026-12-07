@@ -93,6 +93,21 @@ describe('Support HTTP boundary', () => {
     expect(repository.getUser).not.toHaveBeenCalled();
   });
 
+  it.each([false, true])(
+    'returns only eligibility=%s on the authenticated read',
+    async (supportEligible) => {
+      repository.isEligible.mockResolvedValueOnce(supportEligible);
+      const response = await app.inject({
+        method: 'GET',
+        url: '/v1/support/eligibility',
+        cookies: { access_token: accessToken },
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.json()).toEqual({ supportEligible });
+    },
+  );
+
   it('rejects an invalid gateway cookie', async () => {
     authRepository.verifyToken.mockImplementationOnce(() => {
       throw new Error('Invalid signature');

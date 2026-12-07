@@ -14,6 +14,8 @@ membership in any active Workspace with an `active` or `trialing` subscription.
 Other authenticated users receive help-only. Eligibility uses CGW's existing
 billing records, independent of the selected Workspace.
 
+The Wallet badge calls authenticated `GET /v1/support/eligibility`, which returns only `{ supportEligible }` with `Cache-Control: no-store`. Opening chat requests the signed session separately.
+
 ## Setup and rollout
 
 1. **CGW:** reuse existing [authentication](../auth/AUTH.md) and

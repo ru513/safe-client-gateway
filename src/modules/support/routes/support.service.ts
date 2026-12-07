@@ -41,14 +41,7 @@ export class SupportService {
   public async createSession(
     auth: AuthPayload,
   ): Promise<SupportSessionResponse> {
-    if (!(auth.isAuthenticated() && (auth.isOidc() || auth.isSiwe()))) {
-      throw new HttpExceptionNoLog(
-        'A supported authenticated session is required',
-        HttpStatus.FORBIDDEN,
-      );
-    }
-    const user = await this.supportRepository.getUser(Number(auth.sub));
-    const email = await this.getIdentityEmail(auth, user);
+    const { user, email } = await this.getSupportIdentity(auth);
     const identityType = auth.isSiwe() ? 'wallet' : 'email';
     const supportEligible = await this.supportRepository.isEligible(user);
     const appId = supportEligible ? this.premiumAppId : this.appId;
@@ -76,6 +69,28 @@ export class SupportService {
       identityType,
     };
   }
+
+  public async getEligibility(
+    auth: AuthPayload,
+  ): Promise<{ supportEligible: boolean }> {
+    const { user } = await this.getSupportIdentity(auth);
+    return { supportEligible: await this.supportRepository.isEligible(user) };
+  }
+
+  private async getSupportIdentity(
+    auth: AuthPayload,
+  ): Promise<{ user: User; email: string }> {
+    if (!(auth.isAuthenticated() && (auth.isOidc() || auth.isSiwe()))) {
+      throw new HttpExceptionNoLog(
+        'A supported authenticated session is required',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+    const user = await this.supportRepository.getUser(Number(auth.sub));
+    const email = await this.getIdentityEmail(auth, user);
+    return { user, email };
+  }
+
   private async getIdentityEmail(
     auth: AuthPayload,
     user: User,

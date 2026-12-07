@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 import {
   Controller,
+  Get,
   Header,
   HttpCode,
   HttpStatus,
@@ -26,6 +27,26 @@ import { Auth } from '#/routes/common/auth/auth.decorator';
 @Controller({ path: 'support', version: '1' })
 export class SupportController {
   constructor(private readonly supportService: SupportService) {}
+
+  @Get('eligibility')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(AuthGuard)
+  @ApiOperation({
+    summary: 'Read premium support eligibility for the current identity.',
+  })
+  @ApiOkResponse({
+    schema: {
+      type: 'object',
+      required: ['supportEligible'],
+      properties: { supportEligible: { type: 'boolean' } },
+    },
+  })
+  public async getEligibility(
+    @Auth() auth: AuthPayload,
+    @Res() reply: FastifyReply,
+  ): Promise<FastifyReply> {
+    return reply.send(await this.supportService.getEligibility(auth));
+  }
 
   @Post('session')
   @HttpCode(HttpStatus.OK)
