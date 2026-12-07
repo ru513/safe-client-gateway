@@ -95,6 +95,26 @@ describe('SupportService', () => {
     },
   );
 
+  it('uses the help-only signing key if subscription lookup fails after identity verification', async () => {
+    const user = supportUserBuilder().build();
+    const auth = new AuthPayload(
+      oidcAuthPayloadDtoBuilder().with('sub', String(user.id)).build(),
+    );
+    repository.getUser.mockResolvedValue(user);
+    repository.isEligible.mockRejectedValueOnce(
+      new Error('Billing unavailable'),
+    );
+    const session = await service.createSession(auth);
+    const audience = config.getOrThrow<string>('support.pylonAppId');
+    expect(session).toMatchObject({ appId: audience, supportEligible: false });
+    expect(
+      jwtService.verify(session.jwt, {
+        audience,
+        secretOrPrivateKey: config.getOrThrow<string>('support.pylonJwtSecret'),
+      }),
+    ).toMatchObject({ email: user.email });
+  });
+
   it('rejects a missing session', async () => {
     await expect(
       service.createSession(new AuthPayload()),

@@ -43,7 +43,10 @@ export class SupportService {
   ): Promise<SupportSessionResponse> {
     const { user, email } = await this.getSupportIdentity(auth);
     const identityType = auth.isSiwe() ? 'wallet' : 'email';
-    const supportEligible = await this.supportRepository.isEligible(user);
+    // A verified user can still contact standard support during a billing lookup outage.
+    const supportEligible = await this.supportRepository
+      .isEligible(user)
+      .catch(() => false);
     const appId = supportEligible ? this.premiumAppId : this.appId;
     const jwtSecret = supportEligible ? this.premiumJwtSecret : this.jwtSecret;
     const issuedAt = Math.floor(Date.now() / 1_000);
