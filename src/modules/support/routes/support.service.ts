@@ -4,6 +4,10 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { IConfigurationService } from '#/config/configuration.service.interface';
 import { IJwtService } from '#/datasources/jwt/jwt.service.interface';
 import { HttpExceptionNoLog } from '#/domain/common/errors/http-exception-no-log.error';
+import {
+  type ILoggingService,
+  LoggingService,
+} from '#/logging/logging.interface';
 import type { AuthPayload } from '#/modules/auth/domain/entities/auth-payload.entity';
 import { ISupportRepository } from '#/modules/support/domain/support.repository.interface';
 import type { SupportSessionResponse } from '#/modules/support/routes/entities/support.dto.entity';
@@ -24,6 +28,7 @@ export class SupportService {
     @Inject(IJwtService) private readonly jwtService: IJwtService,
     @Inject(ISupportRepository)
     private readonly supportRepository: ISupportRepository,
+    @Inject(LoggingService) private readonly loggingService: ILoggingService,
   ) {
     this.walletAliasSecret = configuration.getOrThrow<string>(
       'support.pylonWalletAliasSecret',
@@ -43,10 +48,14 @@ export class SupportService {
   ): Promise<SupportSessionResponse> {
     const { user, email } = await this.getSupportIdentity(auth);
     const identityType = auth.isSiwe() ? 'wallet' : 'email';
-    // A verified user can still contact standard support during a billing lookup outage.
     const supportEligible = await this.supportRepository
       .isEligible(user)
-      .catch(() => false);
+      .catch(() => {
+        this.loggingService.warn(
+          'Support eligibility lookup failed. Issuing a help-only session.',
+        );
+        return false;
+      });
     const appId = supportEligible ? this.premiumAppId : this.appId;
     const jwtSecret = supportEligible ? this.premiumJwtSecret : this.jwtSecret;
     const issuedAt = Math.floor(Date.now() / 1_000);

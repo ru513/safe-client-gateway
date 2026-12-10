@@ -24,6 +24,13 @@ import { SupportService } from '#/modules/support/routes/support.service';
 import { Auth } from '#/routes/common/auth/auth.decorator';
 
 @ApiTags('support')
+@ApiForbiddenResponse({
+  description:
+    'Missing or invalid gateway session, an unlinked SIWE signer, or a missing OIDC email identity.',
+})
+@ApiNotFoundResponse({
+  description: 'The active gateway user was not found.',
+})
 @Controller({ path: 'support', version: '1' })
 export class SupportController {
   constructor(private readonly supportService: SupportService) {}
@@ -58,13 +65,6 @@ export class SupportController {
       'Requires an authenticated gateway session. SIWE requires the verified signer to remain linked to the active user. OIDC uses the stored verified email; SIWE uses a server-derived wallet alias. Workspace subscription eligibility determines the selected widget.',
   })
   @ApiOkResponse({ type: SupportSessionResponse })
-  @ApiForbiddenResponse({
-    description:
-      'Missing or invalid gateway session, an unlinked SIWE signer, or a missing OIDC email identity.',
-  })
-  @ApiNotFoundResponse({
-    description: 'The active gateway user was not found.',
-  })
   public async createSession(
     @Auth() auth: AuthPayload,
     @Res() reply: FastifyReply,

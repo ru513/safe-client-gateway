@@ -149,10 +149,11 @@ describe('Configuration validator', () => {
         omit(supportConfiguration, field),
       );
       expect(result.success).toBe(false);
-      if (!result.success)
+      if (!result.success) {
         expect(result.error.issues).toEqual(
           expect.arrayContaining([expect.objectContaining({ path: [field] })]),
         );
+      }
     });
   });
 

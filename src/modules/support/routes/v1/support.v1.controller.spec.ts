@@ -14,6 +14,7 @@ import { IConfigurationService } from '#/config/configuration.service.interface'
 import { jwtClientFactory } from '#/datasources/jwt/jwt.module';
 import { JwtService } from '#/datasources/jwt/jwt.service';
 import { IJwtService } from '#/datasources/jwt/jwt.service.interface';
+import { LoggingService } from '#/logging/logging.interface';
 import { IAuthRepository } from '#/modules/auth/domain/auth.repository.interface';
 import { oidcAuthPayloadDtoBuilder } from '#/modules/auth/domain/entities/__tests__/auth-payload-dto.entity.builder';
 import { ISubscriptionsRepository } from '#/modules/entitlements/domain/subscriptions.repository.interface';
@@ -50,6 +51,7 @@ describe('Support HTTP boundary', () => {
       controllers: [SupportController],
       providers: [
         SupportService,
+        { provide: LoggingService, useValue: { warn: vi.fn() } },
         { provide: IConfigurationService, useValue: config },
         { provide: IAuthRepository, useValue: authRepository },
         { provide: ISupportRepository, useClass: SupportRepository },

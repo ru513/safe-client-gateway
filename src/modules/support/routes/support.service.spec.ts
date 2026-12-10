@@ -31,7 +31,13 @@ describe('SupportService', () => {
     isWalletLinked: vi.fn(),
     isEligible: vi.fn(),
   } as MockedObject<ISupportRepository>;
-  const service = new SupportService(config, jwtService, repository);
+  const logger = {
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+  };
+  const service = new SupportService(config, jwtService, repository, logger);
 
   beforeEach(() => {
     repository.isEligible.mockResolvedValue(false);
@@ -60,6 +66,7 @@ describe('SupportService', () => {
         eligible ? 'support.pylonJwtSecret' : 'support.pylonPremiumJwtSecret',
       );
       expect(result.appId).toBe(expectedAppId);
+      expect(logger.warn).not.toHaveBeenCalled();
       const claims = jwtService.verify<{
         email: string;
         name: string;
@@ -106,6 +113,9 @@ describe('SupportService', () => {
     );
     const session = await service.createSession(auth);
     const audience = config.getOrThrow<string>('support.pylonAppId');
+    expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
+      'Support eligibility lookup failed. Issuing a help-only session.',
+    );
     expect(session).toMatchObject({ appId: audience, supportEligible: false });
     expect(
       jwtService.verify(session.jwt, {
@@ -144,7 +154,7 @@ describe('SupportService', () => {
         'support.pylonWalletAliasSecret',
         faker.string.alphanumeric(64),
       );
-      siweService = new SupportService(config, jwtService, repository);
+      siweService = new SupportService(config, jwtService, repository, logger);
       repository.isWalletLinked.mockResolvedValue(true);
     });
 
